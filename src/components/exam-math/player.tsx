@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   EXAM_MATH_CHOICES,
+  EXAM_MATH_HOME_HREF,
+  EXAM_MATH_HOME_LABEL,
   emptySittingAnswers,
   examMathInstructions,
   examMathMetaLine,
@@ -23,6 +25,24 @@ import { completeWorking } from '@/lib/exam-math-working';
 
 type PlayerKind = ExamMathSetKind | 'strengthen';
 type PlayerPhase = 'instructions' | 'sitting' | 'results';
+
+function ExamMathHomeLink({
+  tone,
+}: {
+  tone: 'header' | 'button' | 'text';
+}) {
+  const className =
+    tone === 'header'
+      ? 'cursor-pointer rounded-full border border-white/50 px-3 py-1 text-xs font-medium text-white hover:bg-white/10'
+      : tone === 'button'
+        ? 'cursor-pointer rounded-full border border-brand px-5 py-2.5 text-sm font-medium text-brand hover:bg-[#EDF3ED]'
+        : 'cursor-pointer text-sm font-medium text-brand hover:text-brand-dark';
+  return (
+    <Link href={EXAM_MATH_HOME_HREF} className={className} aria-label="Back to dashboard">
+      {EXAM_MATH_HOME_LABEL}
+    </Link>
+  );
+}
 
 export function ExamMathPlayer({
   kind,
@@ -141,9 +161,12 @@ export function ExamMathPlayer({
     return (
       <main className="mx-auto max-w-3xl space-y-4 p-6">
         <p className="text-sm text-warm-muted">{title} has no questions yet.</p>
-        <Link href={exitHref} className="text-sm font-medium text-brand hover:text-brand-dark">
-          {exitLabel}
-        </Link>
+        <div className="flex flex-wrap gap-4">
+          <ExamMathHomeLink tone="text" />
+          <Link href={exitHref} className="text-sm font-medium text-brand hover:text-brand-dark">
+            {exitLabel}
+          </Link>
+        </div>
       </main>
     );
   }
@@ -175,6 +198,7 @@ export function ExamMathPlayer({
           >
             Start
           </button>
+          <ExamMathHomeLink tone="button" />
           <Link
             href={exitHref}
             className="rounded-full border border-brand px-5 py-2.5 text-sm font-medium text-brand hover:bg-[#EDF3ED]"
@@ -292,6 +316,7 @@ export function ExamMathPlayer({
         </ol>
         <div className="flex flex-wrap items-center gap-3">
           {resultsActions}
+          <ExamMathHomeLink tone="button" />
           <Link
             href={exitHref}
             className="inline-flex rounded-full bg-terracotta px-5 py-2.5 text-sm font-medium text-white hover:bg-terracotta-hover"
@@ -314,27 +339,30 @@ export function ExamMathPlayer({
               Question {index + 1} of {questions.length}
             </p>
           </div>
-          {timed ? (
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setTimerHidden((value) => !value)}
-                className="rounded-full border border-white/50 px-3 py-1 text-xs font-medium hover:bg-white/10"
-              >
-                {timerHidden ? 'Show timer' : 'Hide timer'}
-              </button>
-              <p
-                className={`rounded-md px-3 py-1 font-mono text-lg ${
-                  secondsLeft < 60 ? 'bg-[#8A3A28] text-white' : 'bg-white/10 text-white'
-                } ${timerHidden ? 'invisible' : ''}`}
-                aria-hidden={timerHidden}
-              >
-                {formatCountdown(secondsLeft)}
-              </p>
-            </div>
-          ) : (
-            <p className="text-sm text-white/80">No timer</p>
-          )}
+          <div className="flex items-center gap-3">
+            <ExamMathHomeLink tone="header" />
+            {timed ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setTimerHidden((value) => !value)}
+                  className="rounded-full border border-white/50 px-3 py-1 text-xs font-medium hover:bg-white/10"
+                >
+                  {timerHidden ? 'Show timer' : 'Hide timer'}
+                </button>
+                <p
+                  className={`rounded-md px-3 py-1 font-mono text-lg ${
+                    secondsLeft < 60 ? 'bg-[#8A3A28] text-white' : 'bg-white/10 text-white'
+                  } ${timerHidden ? 'invisible' : ''}`}
+                  aria-hidden={timerHidden}
+                >
+                  {formatCountdown(secondsLeft)}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-white/80">No timer</p>
+            )}
+          </div>
         </div>
       </header>
 
@@ -478,9 +506,15 @@ export function ExamMathPlayer({
           <p className="text-xs text-warm-muted">
             Press A–E or 1–5 to choose. Work on paper if you need it. No calculator.
           </p>
-          <Link href={exitHref} className="text-sm font-medium text-brand hover:text-brand-dark">
-            {exitLabel}
-          </Link>
+          <div className="flex flex-col gap-2">
+            <ExamMathHomeLink tone="text" />
+            <Link
+              href={exitHref}
+              className="cursor-pointer text-sm font-medium text-brand hover:text-brand-dark"
+            >
+              {exitLabel}
+            </Link>
+          </div>
         </aside>
       </div>
     </main>
