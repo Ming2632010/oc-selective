@@ -77,15 +77,6 @@ export function attachAnswerWorking(
     {
       heading: 'The answer',
       body: `The correct choice is ${letter}: ${correct}.`,
-      stimulus: workingTable(
-        'Check the options',
-        ['Choice', 'Value', 'Correct?'],
-        options.map((option, index) => [
-          EXAM_MATH_CHOICES[index] ?? '',
-          option,
-          index === correctIndex ? 'Yes' : 'No',
-        ]),
-      ),
     },
   ];
 }

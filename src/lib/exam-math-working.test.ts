@@ -31,7 +31,7 @@ describe('Selective Math working helpers', () => {
     assert.equal(parseExamMathWorking(null).length, 0);
   });
 
-  it('adds a letter-check table as the last step', () => {
+  it('ends working with the correct choice and no options table', () => {
     const working = attachAnswerWorking(
       [{ heading: 'Method', body: 'Multiply first.' }],
       ['12', '14', '16', '18', '20'],
@@ -39,8 +39,8 @@ describe('Selective Math working helpers', () => {
     );
     assert.equal(working.at(-1)?.heading, 'The answer');
     assert.match(working.at(-1)?.body ?? '', /C: 16/);
-    assert.equal(working.at(-1)?.stimulus?.type, 'table');
-    assert.equal(workingHasFigure(working), true);
+    assert.equal(working.at(-1)?.stimulus, undefined);
+    assert.equal(JSON.stringify(working).includes('Check the options'), false);
   });
 
   it('falls back to the short explanation when method steps are missing', () => {
