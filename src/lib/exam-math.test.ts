@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  EXAM_MATH_HOME_HREF,
+  EXAM_MATH_HOME_LABEL,
   EXAM_MATH_MINI_COUNT,
   EXAM_MATH_MINI_QUESTIONS,
   EXAM_MATH_MINI_SECONDS,
@@ -131,6 +133,30 @@ describe('Selective Math launch copy', () => {
     const player = readFileSync('src/components/exam-math/player.tsx', 'utf8');
     const math = readFileSync('src/lib/exam-math.ts', 'utf8');
     assert.equal(/Preview only|try the buttons/i.test(`${player}\n${math}`), false);
+  });
+
+  it('puts a Home control on the sitting that leaves to the dashboard', () => {
+    assert.equal(EXAM_MATH_HOME_HREF, '/dashboard');
+    assert.equal(EXAM_MATH_HOME_LABEL, 'Home');
+    const player = readFileSync('src/components/exam-math/player.tsx', 'utf8');
+    assert.match(player, /EXAM_MATH_HOME_HREF/);
+    assert.match(player, /EXAM_MATH_HOME_LABEL/);
+    assert.match(player, /ExamMathHomeLink/);
+    assert.match(player, /tone="header"/);
+    assert.match(player, /Back to dashboard/);
+  });
+
+  it('shows the sitting score in large type on results', () => {
+    const player = readFileSync('src/components/exam-math/player.tsx', 'utf8');
+    assert.match(player, /text-5xl/);
+    assert.match(player, /sm:text-6xl/);
+    assert.match(player, /score\.correct\} of \$\{score\.marked\}/);
+    assert.match(player, /marked correct/);
+    assert.equal(
+      /You finished the sitting\.'\} \$\{/.test(player) ||
+        /You finished the sitting\.'\} `/.test(player),
+      false,
+    );
   });
 });
 

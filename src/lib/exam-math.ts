@@ -1,6 +1,10 @@
 import type { ExamMathStimulus } from '@/lib/exam-math-stimulus';
 import type { ExamMathWorking } from '@/lib/exam-math-working';
 
+/** Leave a sitting and return to the main dashboard. */
+export const EXAM_MATH_HOME_HREF = '/dashboard';
+export const EXAM_MATH_HOME_LABEL = 'Home';
+
 export const EXAM_MATH_CHOICES = ['A', 'B', 'C', 'D', 'E'] as const;
 export type ExamMathChoice = (typeof EXAM_MATH_CHOICES)[number];
 
