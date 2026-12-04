@@ -296,8 +296,21 @@ export function ExamMathSetGrid({ sets }: { sets: ExamMathSet[] }) {
           {set.isReady ? (
             <Link
               href={`/dashboard/selective-math/sit/${set.kind}/${set.setNumber}`}
-              className="flex h-11 items-center justify-center rounded-md bg-brand text-sm font-semibold text-white"
-              title={`${set.title} · ${difficultyBandLabel(set.difficultyBand)}`}
+              className={
+                set.lastSitting
+                  ? 'flex h-11 items-center justify-center rounded-md border border-brand bg-[#DCEEE3] text-sm font-semibold text-brand-dark'
+                  : 'flex h-11 items-center justify-center rounded-md bg-brand text-sm font-semibold text-white'
+              }
+              title={
+                set.lastSitting
+                  ? `${set.title} · finished ${set.lastSitting.correct} of ${set.lastSitting.marked}`
+                  : `${set.title} · ${difficultyBandLabel(set.difficultyBand)}`
+              }
+              aria-label={
+                set.lastSitting
+                  ? `${set.title}, finished, ${set.lastSitting.correct} of ${set.lastSitting.marked} marked correct`
+                  : set.title
+              }
             >
               {set.setNumber}
             </Link>
@@ -320,14 +333,14 @@ export function ExamMathBandLegend({ kind }: { kind: ExamMathSetKind }) {
     return (
       <p className="text-sm text-warm-muted">
         1–20 foundation · 21–60 standard · 61–100 exam pace. All use current
-        Selective question types.
+        Selective question types. Pale green is finished.
       </p>
     );
   }
   return (
     <p className="text-sm text-warm-muted">
       Papers 1–5 start a little gentler. Papers 6–20 sit at test level. Each
-      paper is 35 questions in 40 minutes.
+      paper is 35 questions in 40 minutes. Pale green is finished.
     </p>
   );
 }

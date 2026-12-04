@@ -42,7 +42,8 @@ export default function SelectiveMathPapersPage() {
       <h1 className="font-serif text-3xl font-semibold text-warm-ink">Full papers</h1>
       <p className="max-w-2xl text-sm text-warm-muted">
         20 Mathematical Reasoning papers. Each is 35 questions in 40 minutes,
-        five options A–E, computer-based. {readyCount} of 20 are ready.
+        five options A–E, computer-based. {readyCount} of 20 are ready. A
+        finished paper keeps its score on this list and cannot be sat again.
       </p>
       <ExamMathBandLegend kind="paper" />
       <ExamMathSetGrid sets={sets} />

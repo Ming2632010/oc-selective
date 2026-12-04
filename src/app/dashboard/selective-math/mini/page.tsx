@@ -43,7 +43,8 @@ export default function SelectiveMathMiniPage() {
       <p className="max-w-2xl text-sm text-warm-muted">
         100 short computer sittings. Each has 12 questions and no timer, so
         the student can work through them without the exam clock. {readyCount}{' '}
-        of 100 are ready.
+        of 100 are ready. A finished mini keeps its score on this list and
+        cannot be sat again.
       </p>
       <ExamMathBandLegend kind="mini" />
       <ExamMathSetGrid sets={sets} />

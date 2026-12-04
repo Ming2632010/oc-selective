@@ -4,6 +4,7 @@ import { parseExamMathStimulus } from '@/lib/exam-math-stimulus';
 import { completeWorking, parseExamMathWorking } from '@/lib/exam-math-working';
 import { ensureExamMathWorkingSchema } from '@/lib/exam-math-working-schema';
 import {
+  applyExamMathLastSittings,
   emptyExamMathOverview,
   examMathFamilyLabel,
   examMathSetsOfKind,
@@ -15,6 +16,7 @@ import {
   findExamMathSet,
   usesExamMathDashboard,
   type ExamMathDifficultyBand,
+  type ExamMathLastSitting,
   type ExamMathOverview,
   type ExamMathQuestion,
   type ExamMathSet,
@@ -362,13 +364,14 @@ export async function getExamMathOverview(
   access: 'granted' | 'trial' = 'granted',
 ): Promise<ExamMathOverview> {
   try {
-    const [sets, wrongs] = await Promise.all([
+    const [sets, wrongs, sittings] = await Promise.all([
       query<SetRow>(SET_OVERVIEW_SQL),
       query<{ n: string }>(
         `SELECT COUNT(DISTINCT family_id)::text AS n FROM exam_math_wrongs
          WHERE student_id = $1 AND is_open = TRUE AND family_id IS NOT NULL`,
         [studentId],
       ),
+      listExamMathLastSittings(studentId),
     ]);
 
     let setRows = sets.rows;
@@ -401,9 +404,9 @@ export async function getExamMathOverview(
         isReady: row.is_ready && itemCount >= set.questionCount,
       };
     };
-    const minis = examMathSetsOfKind('mini').map(overlay);
-    const papers = examMathSetsOfKind('paper').map(overlay);
-    const trials = examMathSetsOfKind('trial').map(overlay);
+    const minis = applyExamMathLastSittings(examMathSetsOfKind('mini').map(overlay), sittings);
+    const papers = applyExamMathLastSittings(examMathSetsOfKind('paper').map(overlay), sittings);
+    const trials = applyExamMathLastSittings(examMathSetsOfKind('trial').map(overlay), sittings);
     if (access === 'trial') {
       return {
         minis: [],
@@ -504,7 +507,80 @@ export type ExamMathSavedSitting = {
   correct: number;
   marked: number;
   openWrongCount: number;
+  alreadySubmitted?: boolean;
 };
+
+type SittingScoreRow = {
+  kind: ExamMathSetKind;
+  set_number: number;
+  sitting_id: string;
+  correct: string | number;
+  marked: string | number;
+};
+
+const LAST_SITTING_SELECT = `SELECT DISTINCT ON (exam_set.kind, exam_set.set_number)
+  exam_set.kind,
+  exam_set.set_number,
+  sitting.id AS sitting_id,
+  (
+    SELECT COUNT(*)::int FROM exam_math_answers answer
+    WHERE answer.sitting_id = sitting.id AND answer.is_correct IS TRUE
+  ) AS correct,
+  (
+    SELECT COUNT(*)::int FROM exam_math_answers answer
+    WHERE answer.sitting_id = sitting.id AND answer.is_correct IS NOT NULL
+  ) AS marked
+ FROM exam_math_sittings sitting
+ JOIN exam_math_sets exam_set ON exam_set.id = sitting.set_id
+ WHERE sitting.student_id = $1 AND sitting.submitted_at IS NOT NULL`;
+
+function mapSittingScore(row: SittingScoreRow): {
+  kind: ExamMathSetKind;
+  setNumber: number;
+  sittingId: string;
+  correct: number;
+  marked: number;
+} {
+  return {
+    kind: row.kind,
+    setNumber: Number(row.set_number),
+    sittingId: row.sitting_id,
+    correct: Number(row.correct),
+    marked: Number(row.marked),
+  };
+}
+
+export async function listExamMathLastSittings(studentId: string): Promise<
+  Array<{
+    kind: ExamMathSetKind;
+    setNumber: number;
+    correct: number;
+    marked: number;
+  }>
+> {
+  const rows = await query<SittingScoreRow>(
+    `${LAST_SITTING_SELECT}
+     ORDER BY exam_set.kind, exam_set.set_number, sitting.submitted_at DESC`,
+    [studentId],
+  );
+  return rows.rows.map(mapSittingScore);
+}
+
+export async function getLatestExamMathSitting(
+  studentId: string,
+  kind: ExamMathSetKind,
+  setNumber: number,
+): Promise<(ExamMathLastSitting & { sittingId: string }) | null> {
+  const rows = await query<SittingScoreRow>(
+    `${LAST_SITTING_SELECT}
+       AND exam_set.kind = $2 AND exam_set.set_number = $3
+     ORDER BY exam_set.kind, exam_set.set_number, sitting.submitted_at DESC
+     LIMIT 1`,
+    [studentId, kind, setNumber],
+  );
+  const row = rows.rows[0];
+  return row ? mapSittingScore(row) : null;
+}
 
 export async function recordExamMathSitting(input: {
   studentId: string;
@@ -524,6 +600,16 @@ export async function recordExamMathSitting(input: {
   );
   const examSet = setRow.rows[0];
   if (!examSet) throw new Error('Set not found');
+  const existing = await getLatestExamMathSitting(input.studentId, input.kind, input.setNumber);
+  if (existing) {
+    return {
+      sittingId: existing.sittingId,
+      correct: existing.correct,
+      marked: existing.marked,
+      openWrongCount: await countOpenExamMathTypes(input.studentId),
+      alreadySubmitted: true,
+    };
+  }
 
   const items = await query<{
     id: string;

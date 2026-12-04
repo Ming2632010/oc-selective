@@ -10,6 +10,7 @@ import {
   EXAM_MATH_PAPER_QUESTIONS,
   EXAM_MATH_PAPER_SECONDS,
   choiceLetter,
+  applyExamMathLastSittings,
   emptySittingAnswers,
   examMathCatalogue,
   examMathInstructions,
@@ -60,6 +61,22 @@ describe('Selective Math catalogue', () => {
     assert.equal(findExamMathSet('mini', 100)?.title, 'Mini exam 100');
     assert.equal(findExamMathSet('paper', 20)?.title, 'Paper 20');
     assert.equal(findExamMathSet('paper', 21), null);
+  });
+
+  it('marks a finished mini from the latest sitting score', () => {
+    const mini = findExamMathSet('mini', 1);
+    assert.equal(mini?.lastSitting, null);
+    const [done] = applyExamMathLastSittings(examMathSetsOfKind('mini').slice(0, 2), [
+      { kind: 'mini', setNumber: 1, correct: 11, marked: 12 },
+    ]);
+    assert.deepEqual(done?.lastSitting, { correct: 11, marked: 12 });
+    const home = readFileSync('src/components/dashboard/selective-math-home.tsx', 'utf8');
+    const sit = readFileSync('src/app/dashboard/selective-math/sit/[kind]/[n]/page.tsx', 'utf8');
+    assert.match(home, /set\.lastSitting/);
+    assert.match(home, /Pale green is finished/);
+    assert.match(sit, /Already finished/);
+    assert.match(sit, /cannot be sat again/);
+    assert.match(readFileSync('src/app/dashboard/selective-math/mini/page.tsx', 'utf8'), /cannot be sat again/);
   });
 });
 

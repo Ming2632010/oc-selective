@@ -3,6 +3,7 @@ import { getAuthUserId } from '@/lib/auth';
 import {
   assertExamMathSetAccess,
   getExamMathSetQuestions,
+  getLatestExamMathSitting,
   requireExamMathProduct,
 } from '@/lib/exam-math-state';
 import { findExamMathSet, isExamMathSetKind } from '@/lib/exam-math';
@@ -38,8 +39,15 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: 'Set not found' }, { status: 404 });
     }
     const questions = await getExamMathSetQuestions(kind, n);
+    const lastSitting = await getLatestExamMathSitting(studentId, kind, n);
     return NextResponse.json(
-      { set, questions },
+      {
+        set,
+        questions,
+        lastSitting: lastSitting
+          ? { correct: lastSitting.correct, marked: lastSitting.marked }
+          : null,
+      },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
   } catch (error) {

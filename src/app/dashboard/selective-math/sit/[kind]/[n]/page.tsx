@@ -6,9 +6,12 @@ import { useParams, useRouter } from 'next/navigation';
 import { apiFetch, getStudentId, getToken } from '@/lib/client-auth';
 import { ExamMathPlayer } from '@/components/exam-math/player';
 import {
+  EXAM_MATH_HOME_HREF,
+  EXAM_MATH_HOME_LABEL,
   examMathNotReadyMessage,
   findExamMathSet,
   isExamMathSetKind,
+  type ExamMathLastSitting,
   type ExamMathQuestion,
 } from '@/lib/exam-math';
 
@@ -16,6 +19,7 @@ export default function SelectiveMathSitPage() {
   const params = useParams<{ kind: string; n: string }>();
   const router = useRouter();
   const [questions, setQuestions] = useState<ExamMathQuestion[] | null>(null);
+  const [lastSitting, setLastSitting] = useState<ExamMathLastSitting | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [resultsNote, setResultsNote] = useState<string | null>(null);
 
@@ -46,6 +50,12 @@ export default function SelectiveMathSitPage() {
         setQuestions([]);
         return;
       }
+      const saved = res.data.lastSitting as ExamMathLastSitting | null | undefined;
+      setLastSitting(
+        saved && Number.isInteger(saved.correct) && Number.isInteger(saved.marked)
+          ? { correct: saved.correct, marked: saved.marked }
+          : null,
+      );
       setQuestions(Array.isArray(res.data.questions) ? res.data.questions : []);
     }
     void load();
@@ -66,6 +76,39 @@ export default function SelectiveMathSitPage() {
     return <main className="mx-auto max-w-3xl p-6">Loading…</main>;
   }
 
+  const listHref =
+    set.kind === 'trial'
+      ? '/dashboard/selective-math'
+      : set.kind === 'mini'
+        ? '/dashboard/selective-math/mini'
+        : '/dashboard/selective-math/papers';
+  const listLabel = `Back to ${set.kind === 'trial' ? 'Selective Math' : set.kind === 'mini' ? 'mini exams' : 'papers'}`;
+
+  if (lastSitting) {
+    return (
+      <main className="mx-auto max-w-3xl space-y-4 p-6">
+        <p className="text-sm uppercase tracking-wide text-warm-subtle">{set.title}</p>
+        <h1 className="font-serif text-3xl font-semibold text-warm-ink">Already finished</h1>
+        <p className="text-sm text-warm-muted">
+          This {set.kind === 'mini' ? 'mini exam' : set.kind === 'paper' ? 'paper' : 'trial set'} is
+          done. The same set cannot be sat again.
+        </p>
+        <p className="font-serif text-5xl font-semibold tracking-tight text-warm-ink sm:text-6xl">
+          {lastSitting.correct} of {lastSitting.marked}
+        </p>
+        <p className="text-xl font-medium text-warm-ink">marked correct</p>
+        <div className="flex flex-wrap gap-4">
+          <Link href={EXAM_MATH_HOME_HREF} className="text-sm font-medium text-brand hover:text-brand-dark">
+            {EXAM_MATH_HOME_LABEL}
+          </Link>
+          <Link href={listHref} className="text-sm font-medium text-brand hover:text-brand-dark">
+            {listLabel}
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   if (questions.length === 0) {
     return (
       <main className="mx-auto max-w-3xl space-y-4 p-6">
@@ -74,17 +117,8 @@ export default function SelectiveMathSitPage() {
         <p className="rounded-lg border border-dashed border-warm-border bg-white p-5 text-sm text-warm-ink">
           {error ?? examMathNotReadyMessage(set.kind)}
         </p>
-        <Link
-          href={
-            set.kind === 'trial'
-              ? '/dashboard/selective-math'
-              : set.kind === 'mini'
-                ? '/dashboard/selective-math/mini'
-                : '/dashboard/selective-math/papers'
-          }
-          className="text-sm font-medium text-brand"
-        >
-          Back to {set.kind === 'trial' ? 'Selective Math' : set.kind === 'mini' ? 'mini exams' : 'papers'}
+        <Link href={listHref} className="text-sm font-medium text-brand">
+          {listLabel}
         </Link>
       </main>
     );
@@ -96,14 +130,8 @@ export default function SelectiveMathSitPage() {
       title={set.title}
       timeLimitSeconds={set.timeLimitSeconds}
       questions={questions}
-      exitHref={
-        set.kind === 'trial'
-          ? '/dashboard/selective-math'
-          : set.kind === 'mini'
-            ? '/dashboard/selective-math/mini'
-            : '/dashboard/selective-math/papers'
-      }
-      exitLabel={`Back to ${set.kind === 'trial' ? 'Selective Math' : set.kind === 'mini' ? 'mini exams' : 'papers'}`}
+      exitHref={listHref}
+      exitLabel={listLabel}
       resultsNote={resultsNote}
       onComplete={async ({ answers, timedOut, timerHidden }) => {
         const studentId = getStudentId();
