@@ -145,5 +145,18 @@ describe('Selective Math launch copy', () => {
     assert.match(player, /tone="header"/);
     assert.match(player, /Back to dashboard/);
   });
+
+  it('shows the sitting score in large type on results', () => {
+    const player = readFileSync('src/components/exam-math/player.tsx', 'utf8');
+    assert.match(player, /text-5xl/);
+    assert.match(player, /sm:text-6xl/);
+    assert.match(player, /score\.correct\} of \$\{score\.marked\}/);
+    assert.match(player, /marked correct/);
+    assert.equal(
+      /You finished the sitting\.'\} \$\{/.test(player) ||
+        /You finished the sitting\.'\} `/.test(player),
+      false,
+    );
+  });
 });
 

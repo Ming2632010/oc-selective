@@ -215,16 +215,23 @@ export function ExamMathPlayer({
       questions.length > 0 && questions.every((_, index) => openWorking[index]);
     return (
       <main className="mx-auto max-w-3xl space-y-6 p-6">
-        <header className="space-y-1">
-          <p className="text-sm uppercase tracking-wide text-warm-subtle">{title}</p>
-          <h1 className="font-serif text-3xl font-semibold text-warm-ink">
-            {kind === 'strengthen' ? 'Practise finished' : 'Sitting finished'}
-          </h1>
-          <p className="text-sm text-warm-muted">
-            {timedOut ? 'Time ended and the sitting was submitted.' : 'You finished the sitting.'}{' '}
+        <header className="space-y-4">
+          <div className="space-y-1">
+            <p className="text-sm uppercase tracking-wide text-warm-subtle">{title}</p>
+            <h1 className="font-serif text-3xl font-semibold text-warm-ink">
+              {kind === 'strengthen' ? 'Practise finished' : 'Sitting finished'}
+            </h1>
+            <p className="text-sm text-warm-muted">
+              {timedOut ? 'Time ended and the sitting was submitted.' : 'You finished the sitting.'}
+            </p>
+          </div>
+          <p className="font-serif text-5xl font-semibold tracking-tight text-warm-ink sm:text-6xl">
             {score.marked > 0
-              ? `${score.correct} of ${score.marked} marked correct.`
-              : `${progress.answered} of ${progress.total} answered.`}
+              ? `${score.correct} of ${score.marked}`
+              : `${progress.answered} of ${progress.total}`}
+          </p>
+          <p className="text-xl font-medium text-warm-ink">
+            {score.marked > 0 ? 'marked correct' : 'answered'}
           </p>
           <p className="text-sm text-warm-muted">
             Green is the correct letter. Open the working only if you want the method, graphs and
