@@ -50,6 +50,9 @@ export async function POST(request: Request) {
       timedOut: Boolean(body.timed_out),
       timerHidden: Boolean(body.timer_hidden),
     });
+    if (saved.alreadySubmitted) {
+      return NextResponse.json(saved, { status: 409 });
+    }
     return NextResponse.json(saved);
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Failed to save sitting';

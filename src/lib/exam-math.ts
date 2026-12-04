@@ -26,6 +26,11 @@ export const EXAM_MATH_TRIAL_MINI_QUESTIONS = 12;
 export type ExamMathSetKind = 'mini' | 'paper' | 'trial';
 export type ExamMathDifficultyBand = 'foundation' | 'standard' | 'exam';
 
+export type ExamMathLastSitting = {
+  correct: number;
+  marked: number;
+};
+
 export type ExamMathSet = {
   kind: ExamMathSetKind;
   setNumber: number;
@@ -34,6 +39,7 @@ export type ExamMathSet = {
   timeLimitSeconds: number;
   difficultyBand: ExamMathDifficultyBand;
   isReady: boolean;
+  lastSitting: ExamMathLastSitting | null;
 };
 
 export type ExamMathQuestion = {
@@ -98,6 +104,7 @@ export function examMathCatalogue(): ExamMathSet[] {
       timeLimitSeconds: EXAM_MATH_MINI_SECONDS,
       difficultyBand: miniDifficultyBand(setNumber),
       isReady: false,
+      lastSitting: null,
     };
   });
   const papers: ExamMathSet[] = Array.from({ length: EXAM_MATH_PAPER_COUNT }, (_, index) => {
@@ -110,6 +117,7 @@ export function examMathCatalogue(): ExamMathSet[] {
       timeLimitSeconds: EXAM_MATH_PAPER_SECONDS,
       difficultyBand: paperDifficultyBand(setNumber),
       isReady: false,
+      lastSitting: null,
     };
   });
   return [...minis, ...papers];
@@ -125,6 +133,7 @@ export function examMathTrialCatalogue(): ExamMathSet[] {
       timeLimitSeconds: 0,
       difficultyBand: 'standard',
       isReady: false,
+      lastSitting: null,
     },
     {
       kind: 'trial',
@@ -134,6 +143,7 @@ export function examMathTrialCatalogue(): ExamMathSet[] {
       timeLimitSeconds: 0,
       difficultyBand: 'standard',
       isReady: false,
+      lastSitting: null,
     },
   ];
 }
@@ -161,6 +171,28 @@ export function emptyExamMathOverview(): ExamMathOverview {
 export function findExamMathSet(kind: ExamMathSetKind, setNumber: number): ExamMathSet | null {
   const sets = kind === 'trial' ? examMathTrialCatalogue() : examMathCatalogue();
   return sets.find((set) => set.kind === kind && set.setNumber === setNumber) ?? null;
+}
+
+export function applyExamMathLastSittings(
+  sets: ExamMathSet[],
+  sittings: Array<{
+    kind: ExamMathSetKind;
+    setNumber: number;
+    correct: number;
+    marked: number;
+  }>,
+): ExamMathSet[] {
+  const byKey = new Map(
+    sittings.map((sitting) => [`${sitting.kind}:${sitting.setNumber}`, sitting] as const),
+  );
+  return sets.map((set) => {
+    const sitting = byKey.get(`${set.kind}:${set.setNumber}`);
+    if (!sitting) return { ...set, lastSitting: set.lastSitting };
+    return {
+      ...set,
+      lastSitting: { correct: sitting.correct, marked: sitting.marked },
+    };
+  });
 }
 
 export function examMathSittingIsTimed(timeLimitSeconds: number): boolean {
